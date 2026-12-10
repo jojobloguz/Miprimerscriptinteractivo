@@ -1,6 +1,7 @@
 //Clase nuevos productos (objetos)
 class Producto {
-    constructor (nombre,precio,categoria,stock){
+    constructor (id,nombre,precio,categoria,stock){
+        this.id = id;
         this.nombre = nombre,
         this.precio = precio,
         this.categoria = categoria,
@@ -19,149 +20,108 @@ class Producto {
 
 //Array de productos
 const productosEnStock = [
-    new Producto ("Remera",10000,"indumentaria",true),
-    new Producto ("Pantalon",15000,"indumentaria",true),
-    new Producto ("Zapatillas",40000,"calzado",true),
-    new Producto ("Campera",25000,"indumentaria",true),
-    new Producto ("Buzo",20000,"indumentaria",true),
+    new Producto ("1","Remera",10000,"Indumentaria",true),
+    new Producto ("2","Pantalon",15000,"Indumentaria",true),
+    new Producto ("3","Zapatillas",40000,"Calzado",true),
+    new Producto ("4","Campera",25000,"Indumentaria",true),
+    new Producto ("5","Buzo",20000,"Indumentaria",true),
 ];
 
-//Variables globales para continuar compra y para el carrito
-let continuar = true;
-let comprados = [];
+//Array para productos comprados
+const comprados = [];
 
-//Comprar productos
-function comprarProducto(productosEnStock, comprados) {
-    if(productosEnStock.length === 0) {
-    alert("No quedan productos en stock.")
-    return;
-    }
+//Variables de html
+let productosDisponibles = document.getElementById("productosDisponibles")
 
-    let buscado = prompt("¿Que producto desea comprar?")
-    let productoComprado = null;
-    let productoBuscado = productosEnStock.find((producto) => producto.nombre == buscado)
-        if(productoBuscado !== undefined){
-            productoComprado = productoBuscado;
-            const posicion = productosEnStock.indexOf(productoComprado)
-            productoComprado = productosEnStock.splice(posicion,1)[0]
+let carrito = document.getElementById("carrito")
+
+let inputBusqueda = document.getElementById("busqueda")
+
+let inputId = document.getElementById("id")
+
+let inputProducto = document.getElementById("nombre")
+
+let inputPrecio = document.getElementById("precio")
+
+let inputCategoria = document.getElementById("categoria")
+
+let botonAgregar = document.getElementById("agregar")
+
+//Funcion para mostrar el array productosEnStock
+function mostrarProductos(productosEnStock, contenedorProductos,accion){
+    contenedorProductos.innerHTML = "";
+    productosEnStock.forEach( producto =>{
+        let contenedor = document.createElement("div")
+        contenedor.className ="card"
+        contenedor.innerHTML = `<span>ID: ${producto.id}</span>
+                                <h3>Producto: ${producto.nombre}</h3>
+                                <h4>Precio: $ ${producto.precio}</h4>
+                                <h5>Categoria: ${producto.categoria}</h5>
+                                <button>${accion === "comprar" ? "Comprar" : "Eliminar"}</button>`
+        let boton = contenedor.querySelector("button")
+        if(accion === "comprar"){
+        boton.addEventListener("click", ()=> {
+            comprarProducto(producto)
+        })} else if (accion === "eliminar"){
+        boton.addEventListener("click", ()=> {
+        eliminarProducto(producto)
+        })
         }
-    
-
-    if(productoComprado !== null){
-        comprados.push(productoComprado);
-        alert(`Compraste: ${productoComprado.nombre}`)
-    }   else {
-        alert('El producto no se encuentra en stock o esta agotado.')
-        }
-
-    if(productosEnStock.length === 0) {
-        alert("No quedan productos en stock.")
-    }
-    
+                                
+        contenedorProductos.appendChild(contenedor)
+    })
 }
 
-//Consultar stock
-function consultarStock(productosEnStock) {
-    if (productosEnStock.length === 0){
-        alert("No quedan productos en stock.");
-        return;
-    }
-    let mensaje = "Productos Disponibles:\n";
-    productosEnStock.forEach((producto) => mensaje += `-${producto.nombre} - ${producto.precio} - ${producto.categoria}\n`) 
-    alert(mensaje);
+mostrarProductos(productosEnStock,productosDisponibles,"comprar");
+
+//Funcion para comprar productos vinculada al boton de mostrarProductos
+function comprarProducto(producto){
+    let posicion = productosEnStock.indexOf(producto);
+    let productoComprado = productosEnStock.splice(posicion,1)[0]
+    comprados.push(productoComprado)
+    producto.stock = false;
+
+    mostrarProductos(productosEnStock,productosDisponibles,"comprar");
+    mostrarProductos(comprados,carrito,"eliminar")
 }
 
-//Ver productos comprados
-function verComprados(comprados) {
-    if(comprados.length === 0){
-        alert("Tu carrito esta vacio.");
-        return;
-    }
-    let mensaje = "Tu carrito contiene:\n"
+//Funcion para eliminar productos vinculada al boton de mostrarProductos 
+function eliminarProducto(producto){
+    let posicion = comprados.indexOf(producto);
+    let productoComprado = comprados.splice(posicion,1)[0]
+    productosEnStock.push(productoComprado);
+    producto.stock = true;
 
-    const total = comprados.reduce((acumulador, producto) => acumulador + producto.precio, 0);
+    mostrarProductos(productosEnStock, productosDisponibles,"comprar");
+    mostrarProductos(comprados,carrito,"eliminar")
 
-    comprados.forEach((producto) => mensaje += `-${producto.nombre} - ${producto.precio} - ${producto.categoria}\n`) 
-
-    alert(mensaje + "Total: $" + total);
 }
 
-//Eliminar ultimo producto
-function eliminarUltimoProducto(comprados) {
-    if(comprados.length === 0){
-        alert("Tu carrito esta vacio.");
-        return;
-    }
-    let eliminado = comprados.pop();
-    productosEnStock.push(eliminado)
-        alert(`Eliminaste: ${eliminado.nombre}`);
-}   
-
-//Aplicar descuento
-function aplicarDescuento(productosEnStock){
-    let buscado = prompt("¿A que producto quiere aplicar su descuento?");
-    let productoBuscado = null;
-    for(const producto of productosEnStock){
-        if(buscado === producto.nombre){
-            productoBuscado = producto;
-        }
-    }
-    if(productoBuscado !== null && productoBuscado.descuentoAplicado === false){
-        productoBuscado.descontar(20);
-        alert("Descuento aplicado. Nuevo precio: $" + productoBuscado.precio);
-    }   else{
-        alert("El producto ingresado no existe o ya se aplico un descuento.");
-    }
+//Funcion para buscar productos con la barra de busqueda
+function buscarProducto(){
+    let productoBuscado = inputBusqueda.value.toLowerCase();
+    let resultado = productosEnStock.filter((producto) => producto.nombre.toLowerCase().includes(productoBuscado) || producto.categoria.toLowerCase().includes(productoBuscado));
+    mostrarProductos(resultado,productosDisponibles,"comprar")
 }
 
-//Funcion principal
-function continuarCompra() {
+inputBusqueda.addEventListener("input", buscarProducto);
 
-    while (continuar){
-
-    let opcion = parseInt(prompt(
-        "Menu\n" +
-        "1. Comprar productos\n" +
-        "2. Consultar stock\n" +
-        "3. Ver productos comprados\n" +
-        "4. Eliminar ultimo producto comprado\n" +
-        "5. Aplicar descuento\n" +
-        "6. Salir\n\n" +
-        "Ingrese una opcion:"
-    ));
-
-    switch (opcion){
-        case 1:
-            comprarProducto(productosEnStock, comprados);
-        break;
-
-        case 2:
-            consultarStock(productosEnStock);
-        break;
-
-        case 3:
-            verComprados(comprados);
-        break;
-
-        case 4:
-            eliminarUltimoProducto(comprados);
-        break;
-
-        case 5:
-            aplicarDescuento(productosEnStock);
-        break;
-        
-        case 6:
-            continuar = false;
-            alert("Gracias por su compra.")
-        break;
-
-        default:
-            alert("Opcion invalida.");
-        break;
-        }
-    }
+//Funcion para agregar productos a productosEnStock
+function agregarProducto(){
+    let id = parseInt(inputId.value);
+    let producto = inputProducto.value;
+    let precio = parseInt(inputPrecio.value);
+    let categoria = inputCategoria.value;
+    let nuevoProducto = new Producto(id,producto,precio,categoria,true);
+    productosEnStock.push(nuevoProducto);
+    mostrarProductos(productosEnStock,productosDisponibles,"comprar");
+    inputId.value = "";
+    inputProducto.value = "";
+    inputPrecio.value = "";
+    inputCategoria.value = ""
 }
 
-continuarCompra();
+botonAgregar.addEventListener("click", agregarProducto);
+
+
 
