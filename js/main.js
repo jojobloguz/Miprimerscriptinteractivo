@@ -1,12 +1,12 @@
 //Clase nuevos productos (objetos)
 class Producto {
-    constructor (id,nombre,precio,categoria,stock){
+    constructor (id,nombre,precio,categoria,stock,descuentoAplicado = false){
         this.id = id;
         this.nombre = nombre,
         this.precio = precio,
         this.categoria = categoria,
         this.stock = stock,
-        this.descuentoAplicado = false
+        this.descuentoAplicado = descuentoAplicado
     }
 
     descontar(descuento){
@@ -18,8 +18,19 @@ class Producto {
     }
 }
 
+const productosGuardados = JSON.parse(localStorage.getItem("productosEnStock"));
+
 //Array de productos
-const productosEnStock = [
+const productosEnStock = productosGuardados
+    ? productosGuardados.map(producto => new Producto(
+        producto.id,
+        producto.nombre,
+        producto.precio,
+        producto.categoria,
+        producto.stock,
+        producto.descuentoAplicado
+    ))
+    :[
     new Producto ("1","Remera",10000,"Indumentaria",true),
     new Producto ("2","Pantalon",15000,"Indumentaria",true),
     new Producto ("3","Zapatillas",40000,"Calzado",true),
@@ -27,8 +38,16 @@ const productosEnStock = [
     new Producto ("5","Buzo",20000,"Indumentaria",true),
 ];
 
+const compradosGuardados = JSON.parse(localStorage.getItem("comprados"));
 //Array para productos comprados
-const comprados = [];
+const comprados = (compradosGuardados ?? []).map(producto => new Producto(
+    producto.id,
+    producto.nombre,
+    producto.precio,
+    producto.categoria,
+    producto.stock,
+    producto.descuentoAplicado
+))
 
 //Variables de html
 let productosDisponibles = document.getElementById("productosDisponibles")
@@ -51,12 +70,13 @@ let botonAgregar = document.getElementById("agregar")
 function mostrarProductos(productosEnStock, contenedorProductos,accion){
     contenedorProductos.innerHTML = "";
     productosEnStock.forEach( producto =>{
+        const{id,nombre,precio,categoria} = producto;
         let contenedor = document.createElement("div")
         contenedor.className ="card"
-        contenedor.innerHTML = `<span>ID: ${producto.id}</span>
-                                <h3>Producto: ${producto.nombre}</h3>
-                                <h4>Precio: $ ${producto.precio}</h4>
-                                <h5>Categoria: ${producto.categoria}</h5>
+        contenedor.innerHTML = `<span>ID: ${id}</span>
+                                <h3>Producto: ${nombre}</h3>
+                                <h4>Precio: $ ${precio}</h4>
+                                <h5>Categoria: ${categoria}</h5>
                                 <button>${accion === "comprar" ? "Comprar" : "Eliminar"}</button>`
         let boton = contenedor.querySelector("button")
         if(accion === "comprar"){
@@ -73,6 +93,13 @@ function mostrarProductos(productosEnStock, contenedorProductos,accion){
 }
 
 mostrarProductos(productosEnStock,productosDisponibles,"comprar");
+mostrarProductos(comprados,carrito,"eliminar");
+
+//Funcion para guardar los productos disponibles y los productos dentro del carrito en localStorage
+function guardarStorage() {
+    localStorage.setItem("productosEnStock", JSON.stringify(productosEnStock));
+    localStorage.setItem("comprados", JSON.stringify(comprados));
+}
 
 //Funcion para comprar productos vinculada al boton de mostrarProductos
 function comprarProducto(producto){
@@ -81,8 +108,9 @@ function comprarProducto(producto){
     comprados.push(productoComprado)
     producto.stock = false;
 
+    guardarStorage();
     mostrarProductos(productosEnStock,productosDisponibles,"comprar");
-    mostrarProductos(comprados,carrito,"eliminar")
+    mostrarProductos(comprados,carrito,"eliminar");
 }
 
 //Funcion para eliminar productos vinculada al boton de mostrarProductos 
@@ -92,9 +120,9 @@ function eliminarProducto(producto){
     productosEnStock.push(productoComprado);
     producto.stock = true;
 
+    guardarStorage();
     mostrarProductos(productosEnStock, productosDisponibles,"comprar");
     mostrarProductos(comprados,carrito,"eliminar")
-
 }
 
 //Funcion para buscar productos con la barra de busqueda
@@ -114,6 +142,7 @@ function agregarProducto(){
     let categoria = inputCategoria.value;
     let nuevoProducto = new Producto(id,producto,precio,categoria,true);
     productosEnStock.push(nuevoProducto);
+    guardarStorage();
     mostrarProductos(productosEnStock,productosDisponibles,"comprar");
     inputId.value = "";
     inputProducto.value = "";
