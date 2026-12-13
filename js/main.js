@@ -2,11 +2,11 @@
 class Producto {
     constructor (id,nombre,precio,categoria,stock,descuentoAplicado = false){
         this.id = id;
-        this.nombre = nombre,
-        this.precio = precio,
-        this.categoria = categoria,
-        this.stock = stock,
-        this.descuentoAplicado = descuentoAplicado
+        this.nombre = nombre;
+        this.precio = precio;
+        this.categoria = categoria;
+        this.stock = stock;
+        this.descuentoAplicado = descuentoAplicado;
     }
 
     descontar(descuento){
